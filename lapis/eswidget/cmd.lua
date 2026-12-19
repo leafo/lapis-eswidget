@@ -431,7 +431,7 @@ _M.run = function(args)
             local _update_0 = package
             package_files[_update_0] = package_files[_update_0] or { }
             table.insert(package_files[package], file)
-            local _ = "{package_" .. tostring(package) .. "}"
+            local _scrap_0 = "{package_" .. tostring(package) .. "}"
           end
           local out_file = input_to_output(file)
           local bin
