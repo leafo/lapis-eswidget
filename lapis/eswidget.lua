@@ -1,7 +1,7 @@
-local Widget, is_mixins_class
+local Widget, is_mixins_class, element
 do
   local _obj_0 = require("lapis.html")
-  Widget, is_mixins_class = _obj_0.Widget, _obj_0.is_mixins_class
+  Widget, is_mixins_class, element = _obj_0.Widget, _obj_0.is_mixins_class, _obj_0.element
 end
 local underscore
 underscore = require("lapis.util").underscore
@@ -14,6 +14,9 @@ if not (is_mixins_class) then
   is_mixins_class = function(cls)
     return rawget(cls, "_mixins_class") == true
   end
+end
+local _mark_direct = require("lapis.html")._mark_direct or function(fn)
+  return fn
 end
 local to_json
 to_json = require("lapis.util").to_json
@@ -64,7 +67,7 @@ do
               do
                 local v = self:_find_helper(name)
                 helper_scope[name] = v
-                local _ = v
+                local _scrap_0 = v
                 return v
               end
             end
@@ -83,16 +86,16 @@ do
       _class_0.__parent.__base.render(self, ...)
       self.props = props
     end,
-    widget_id = function(self)
+    widget_id = _mark_direct(function(self)
       if not (self._widget_id) then
         self._widget_id = tostring(self.__class:widget_name()) .. "_" .. tostring(math.random(0, 10000000))
       end
       return self._widget_id
-    end,
-    widget_selector = function(self)
+    end),
+    widget_selector = _mark_direct(function(self)
       return "'#" .. tostring(self:widget_id()) .. "'"
-    end,
-    js_init = function(self, widget_params)
+    end),
+    js_init = _mark_direct(function(self, widget_params)
       if widget_params == nil then
         widget_params = nil
       end
@@ -104,49 +107,49 @@ do
         return nil, "no init method name"
       end
       return tostring(method_name) .. "(" .. tostring(self:widget_selector()) .. ", " .. tostring(to_json(widget_params)) .. ");"
-    end,
-    widget_enclosing_attributes = function(self)
+    end),
+    widget_enclosing_attributes = _mark_direct(function(self)
       return {
         id = self:widget_id(),
         class = {
           self.__class:widget_class_list()
         }
       }
-    end,
-    content = function(self, fn)
+    end),
+    content = _mark_direct(function(self, fn)
       if fn == nil then
         fn = self.inner_content
       end
       if self.widget_enclosing_element == false then
         fn(self)
       else
-        element(self.widget_enclosing_element, self:widget_enclosing_attributes(), function()
+        element(self._buffer, self.widget_enclosing_element, self:widget_enclosing_attributes(), function()
           return fn(self)
         end)
       end
       return self:render_js_init()
-    end,
-    render_js_init = function(self)
+    end),
+    render_js_init = _mark_direct(function(self)
       local js = self:js_init()
       if not (js) then
         return 
       end
       if self.layout_opts then
         return self:content_for("js_init", function()
-          raw(js)
+          self._buffer:write(js)
           if not (js:match(";%s*$")) then
-            return raw(";")
+            return self._buffer:write(";")
           end
         end)
       else
-        return script({
+        return element(self._buffer, "script", {
           type = "text/javascript"
         }, function()
-          return raw(js)
+          return self._buffer:write(js)
         end)
       end
-    end,
-    inner_content = function(self) end
+    end),
+    inner_content = _mark_direct(function(self) end)
   }
   _base_0.__index = _base_0
   setmetatable(_base_0, _parent_0.__base)

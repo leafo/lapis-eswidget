@@ -1,4 +1,4 @@
-import Widget, is_mixins_class from require "lapis.html"
+import Widget, is_mixins_class, element from require "lapis.html"
 import underscore from require "lapis.util"
 
 import types, is_type from require "tableshape"
@@ -6,6 +6,11 @@ import types, is_type from require "tableshape"
 -- This is support for < lapis 1.11
 unless is_mixins_class
   is_mixins_class = (cls) -> rawget(cls, "_mixins_class") == true
+
+-- The methods marked with this are called by the buffer as they are, they
+-- write to the buffer without using the names that its scope provides. It
+-- does nothing on a lapis that doesn't have it
+_mark_direct = require("lapis.html")._mark_direct or (fn) -> fn
 
 import to_json from require "lapis.util"
 
@@ -170,23 +175,23 @@ class ESWidget extends Widget
 
 
   -- unique ID for encloding element
-  widget_id: =>
+  widget_id: _mark_direct =>
     unless @_widget_id
       @_widget_id = "#{@@widget_name!}_#{math.random 0, 10000000}"
     @_widget_id
 
   -- a selector that can be used to uniquely find the element on the page
-  widget_selector: =>
+  widget_selector: _mark_direct =>
     "'##{@widget_id!}'"
 
-  js_init: (widget_params=nil) =>
+  js_init: _mark_direct (widget_params=nil) =>
     return nil, "widget does not have an @@es_module" unless rawget @@, "es_module"
     method_name = @@es_module_init_function_name!
     return nil, "no init method name" unless method_name
 
     "#{method_name}(#{@widget_selector!}, #{to_json widget_params});"
 
-  widget_enclosing_attributes: =>
+  widget_enclosing_attributes: _mark_direct =>
     {
       id: @widget_id!
       class: { @@widget_class_list! }
@@ -194,26 +199,26 @@ class ESWidget extends Widget
 
   -- NOTE: load order: this will cause inner items to run their js_init before outer elements
   -- this is different than how I've previously done it, where outer runs before inner
-  content: (fn=@inner_content) =>
+  content: _mark_direct (fn=@inner_content) =>
     if @widget_enclosing_element == false
       fn @
     else
-      element @widget_enclosing_element, @widget_enclosing_attributes!, -> fn @
+      element @_buffer, @widget_enclosing_element, @widget_enclosing_attributes!, -> fn @
 
     @render_js_init!
 
-  render_js_init: =>
+  render_js_init: _mark_direct =>
     js = @js_init!
     return unless js
 
     if @layout_opts
       @content_for "js_init", ->
-        raw js
+        @_buffer\write js
         unless js\match ";%s*$"
-          raw ";"
+          @_buffer\write ";"
     else
-      script type: "text/javascript", ->
-        raw js
+      element @_buffer, "script", { type: "text/javascript" }, ->
+        @_buffer\write js
 
 
-  inner_content: =>
+  inner_content: _mark_direct =>
